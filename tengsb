@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Collegeboard</title>
+  <style>
+    :root{
+      --primary:#0b63d6;
+      --bg:#f5f7fb;
+      --card:#ffffff;
+      --muted:#6b7280;
+      --success:#10b981;
+      --warn:#d97706;
+      --radius:14px;
+      --divider:#e6e9f2;
+      --divider-shadow:#cbd5e1;
+      --header-h:56px;
+    }
+    *{box-sizing:border-box;font-family:"Merriweather","Source Serif Pro",Georgia,serif;font-size:0.93rem}
+    html,body{height:100%;margin:0;background:var(--bg);color:#0f1724}
+
+    /* Fixed, flat, sharp header */
+    header{position:fixed;top:0;left:0;right:0;background:#000;color:#fff;box-shadow:none;margin:0;border-radius:0;min-height:var(--header-h);display:flex;align-items:center}
+    header .title{font-weight:800;font-size:19px;letter-spacing:.2px;margin-left:18px;text-align:left}
+
+    body{padding-top:var(--header-h)}
+
+    .wrap{max-width:420px;margin:18px auto;padding:0 14px}
+
+    .card{background:var(--card);border-radius:var(--radius);box-shadow:0 8px 30px rgba(3,10,20,0.08);padding:14px;margin-bottom:14px}
+
+    /* Section divider */
+    .section-block{position:relative;margin:36px 2px 28px}
+    .section-block::before{content:"";position:absolute;left:0;right:0;top:50%;height:2px;background:var(--divider);box-shadow:0 1px 0 var(--divider-shadow)}
+
+    /* Test card */
+    .test-card{display:flex;gap:12px;align-items:flex-start}
+    .date-box{min-width:68px;background:linear-gradient(180deg,#eaf3ff,var(--primary));color:var(--primary);text-align:center;border-radius:10px;padding:8px 6px;font-weight:700}
+    .date-day{font-size:18px}
+    .date-month{font-size:12px;opacity:0.95}
+    .test-body{flex:1}
+    .test-title{font-weight:700;margin:0 0 6px;font-size:15px}
+    .muted{color:var(--muted);font-size:13px}
+    .row{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+    .pill{background:#f3f7ff;padding:6px 8px;border-radius:8px;font-weight:600;color:var(--primary);font-size:13px}
+
+    .cta-row{display:flex;gap:10px;margin-top:12px}
+    .btn{background:var(--primary);color:#fff;padding:10px 14px;border-radius:10px;border:none;font-weight:700;flex:1;cursor:pointer}
+    .btn.ghost{background:transparent;border:1px solid rgba(11,99,214,0.12);color:var(--primary);flex:0}
+    .btn.warn{background:var(--warn)}
+    .btn.tiny{padding:6px 10px;font-size:.85rem;flex:0 0 auto}
+    .btn:disabled{opacity:.6;cursor:not-allowed}
+
+    /* Scores */
+    .scores{display:flex;gap:12px;align-items:center}
+    .score-total{flex:0 0 110px;background:linear-gradient(180deg,#fff,var(--card));border-radius:10px;padding:10px;text-align:center;box-shadow:inset 0 -1px 0 rgba(0,0,0,0.03)}
+    .score-num{font-weight:800;font-size:24px}
+
+    .score-breakdown{flex:1}
+    .bar{height:10px;background:#eef2ff;border-radius:999px;overflow:hidden;margin-top:8px}
+    .bar > i{display:block;height:100%;background:linear-gradient(90deg,var(--primary),#2a83ff)}
+    .score-row{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+
+    .small{font-size:12px;color:var(--muted)}
+
+    /* Action area */
+    .action{display:flex;gap:10px;align-items:center;margin-top:12px}
+    select{flex:1;padding:10px;border-radius:10px;border:1px solid #e6eef8}
+    .round-btn{background:var(--primary);width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;border:none}
+
+    /* Overlays */
+    .overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.45);z-index:50;padding:14px}
+    .modal{background:#fff;border-radius:12px;max-width:360px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,0.25);padding:16px;text-align:center}
+    .modal h3{margin:4px 0 8px;font-size:16px}
+
+    .spinner{width:34px;height:34px;border:3px solid #e5edff;border-top-color:var(--primary);border-radius:50%;animation:spin 1s linear infinite;margin:8px auto}
+    @keyframes spin{to{transform:rotate(360deg)}}
+
+    .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;background:#0f172a;color:#fff;padding:10px 14px;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,0.25);font-size:13px;display:none;z-index:60}
+
+    /* Transitions & collapsibles */
+    .fade{opacity:0;transition:opacity .25s ease}
+    .fade.show{opacity:1}
+    .collapsible{overflow:hidden;max-height:0;transition:max-height .4s ease}
+    .collapsible.open{max-height:1200px}
+    .header-row{display:flex;align-items:center;justify-content:space-between}
+    .chev{font-weight:900;user-select:none}
+
+    /* FAB */
+    .fab{position:fixed;right:14px;bottom:70px;width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--primary);color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.25);z-index:55;border:none}
+
+    /* Footer settings link */
+    .footer-settings{margin:24px auto 34px;text-align:center;color:#6b7280;font-size:.9rem}
+    .footer-settings a{color:#0b63d6;text-decoration:underline;font-weight:600}
+  
+/* ===== Fake Safari Address Bar (iOS) ===== */
+.fake-safari{
+  position:sticky; top:0; z-index:99999;
+  background:#f2f2f7;
+  padding:10px 14px 12px;
+  display:flex; align-items:center; justify-content:space-between;
+  border-bottom:1px solid #d1d1d6;
+  font-family:-apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif;
+}
+.fake-safari .safari-left,
+.fake-safari .safari-right{
+  font-size:14px; color:#007aff; font-weight:600;
+}
+.fake-safari .safari-url{
+  flex:1; margin:0 10px;
+  background:#ffffff; border-radius:10px;
+  padding:6px 10px; font-size:13px; color:#111;
+  text-align:center; display:flex; align-items:center; justify-content:center; gap:6px;
+  box-shadow:0 1px 2px rgba(0,0,0,.08);
+}
+/* push app content below fake safari bar */
+body.has-fake-safari{ padding-top: 0; }
+
+
+.fake-safari{ pointer-events:none; }
+
+</style>
+</head>
+<body>
+<div id="appRoot">
+  <header>
+    <div class="title">Collegeboard</div>
+  </header>
+
+  <main class="wrap">
+    <!-- DASHBOARD VIEW (pre-cancel) -->
+    <section id="dashboard" class="fade show">
+      <!-- HERO (full-width, flat, with top-right chip) -->
+      <div class="hero" style="margin-left:-14px;margin-right:-14px;background:#2f5fe6;color:#fff;padding:26px 18px 32px;border-radius:0;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div style="width:22px;height:22px;border-radius:6px;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center">🎓</div>
+            <div class="small" style="color:#e6ecff;font-weight:700;letter-spacing:.2px">Collegeboard</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <div style="font-weight:700;color:#111;background:#ffffffcc;padding:4px 10px;border-radius:8px">Hi, <span class="hiName">Khantushig</span></div>
+          </div>
+        </div>
+        <div style="font-size:28px;font-weight:800;margin:6px 0">Hello <span class="heroName">Khantushig</span></div>
+        <div style="opacity:.95">Manage your test registrations and scores.</div>
+        <div style="margin-top:16px;display:flex;justify-content:center">
+          <button class="btn heroBtn" id="registerBtnDash" style="background:#ffcc00;color:#111;border:1px solid rgba(0,0,0,.15);padding:12px 18px;flex:0 0 auto">Register for the SAT</button>
+        </div>
+      </div>
+
+      <!-- Got a Code (dashboard) -->
+      <div class="card" style="padding:18px 16px;border-radius:16px">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div style="font-weight:800;font-size:18px">Got a Code?</div>
+          <button id="collapseCodeDash" class="btn ghost" style="padding:6px 10px;flex:0 0 auto">–</button>
+        </div>
+        <div id="codeBodyDash" class="collapsible open" style="margin-top:10px">
+          <div class="muted">Enter your code here. Ask your counselor for more details about fee waivers.</div>
+          <div style="display:flex;gap:10px;margin-top:12px">
+            <input id="codeInputDash" type="text" placeholder="Enter code" style="flex:1;padding:12px;border-radius:12px;border:1px solid #e5e7eb">
+            <button id="codeGoDash" class="round-btn">→</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Upcoming tests (active) -->
+      <div class="card">
+        <div class="header-row" style="font-weight:700;margin-bottom:10px">
+          <div>My Upcoming Tests</div>
+          <div id="chevTests" class="chev">▾</div>
+        </div>
+        <div id="testsBody" class="collapsible open">
+          <div class="test-card">
+            <div class="date-box">
+              <div class="date-month">DEC</div>
+              <div class="date-day">06</div>
+            </div>
+            <div class="test-body">
+              <div class="test-title">SAT — March 14, 2025 Administration</div>
+              <div class="muted">Test Date: Friday, March 14, 2025</div>
+              <div class="row">
+                <div>
+                  <div class="small">Status</div>
+                  <div id="statusLabel" style="color:var(--success);font-weight:700;">Registered ✓</div>
+                </div>
+                <div class="pill" id="seatId">Seat ID: SB‑4104‑57841</div>
+              </div>
+              <div style="margin-top:10px" class="small">
+                <div style="font-weight:700">Test Center<br>Intl School</div>
+                Intl School School
+                <div class="muted" style="margin-top:6px">Report to: Intl School School, 15th Khoroo, Khan‑Uul District, Ulaanbaatar, 17011, Mongolia</div>
+              </div>
+              <div class="cta-row">
+                <button class="btn warn" id="cancelBtn">Cancel Registration</button>
+                <button class="btn ghost" id="detailsBtn">More</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-block" aria-hidden="true"></div>
+
+      <!-- Scores (dashboard) -->
+      <div class="card" style="margin-top:0">
+        <div class="header-row" style="font-weight:700;margin-bottom:10px">
+          <div>My Scores</div>
+          <div id="chevScores" class="chev">▾</div>
+        </div>
+        <div id="scoresBody" class="collapsible open">
+          <div class="scores">
+            <div class="score-total">
+              <div class="small">Total</div>
+              <div class="score-num" id="totalScore">1200</div>
+              <div class="small">out of 1600</div>
+            </div>
+            <div class="score-breakdown">
+              <div class="score-row"><div class="small">Evidence‑Based Reading & Writing</div><div class="small">590</div></div>
+              <div class="bar"><i style="width:36.9%"></i></div>
+              <div class="score-row"><div class="small">Math</div><div class="small">610</div></div>
+              <div class="bar"><i style="width:38%"></i></div>
+              <div style="margin-top:10px" class="muted">Scaled scores are mock values.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Practice (dashboard) -->
+      <div class="card" style="padding:18px 16px;border-radius:16px">
+        <div style="font-weight:800;font-size:20px;margin-bottom:8px">Practice for the SAT</div>
+        <div style="display:grid;gap:10px">
+          <button class="card" style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px">
+            <div style="display:flex;gap:12px;align-items:center">
+              <div style="width:36px;height:36px;border-radius:50%;background:#1e90ff33;display:flex;align-items:center;justify-content:center">📅</div>
+              <div>Take an SAT Practice Test in Bluebook</div>
+            </div>
+            <div>›</div>
+          </button>
+          <button class="card" style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px">
+            <div style="display:flex;gap:12px;align-items:center">
+              <div style="width:36px;height:36px;border-radius:50%;background:#1e90ff33;display:flex;align-items:center;justify-content:center">📘</div>
+              <div>Prepare for the SAT</div>
+            </div>
+            <div>›</div>
+          </button>
+          <button class="card" style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px">
+            <div style="display:flex;gap:12px;align-items:center">
+              <div style="width:36px;height:36px;border-radius:50%;background:#1e90ff33;display:flex;align-items:center;justify-content:center">🧩</div>
+              <div>Get Practice Materials</div>
+            </div>
+            <div>›</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Next steps (dashboard) -->
+      <div class="card" style="padding:18px 16px;border-radius:16px">
+        <div style="font-weight:800;font-size:20px;margin-bottom:8px">Next Steps Towards College</div>
+        <div style="display:grid;gap:10px">
+          <button class="card" style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px">
+            <div style="display:flex;gap:12px;align-items:center">
+              <div style="width:36px;height:36px;border-radius:50%;background:#a8dadc66;display:flex;align-items:center;justify-content:center">👤</div>
+              <div>Finish your student profile</div>
+            </div>
+            <div>›</div>
+          </button>
+          <button class="card" style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px">
+            <div style="display:flex;gap:12px;align-items:center">
+              <div style="width:36px;height:36px;border-radius:50%;background:#a8dadc66;display:flex;align-items:center;justify-content:center">🎓</div>
+              <div>Earn scholarships by planning for college</div>
+            </div>
+            <div>›</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick actions -->
+      <div class="card">
+        <div class="header-row" style="font-weight:700;margin-bottom:10px">
+          <div>Quick actions</div>
+          <div class="muted">Need help?</div>
+        </div>
+        <div class="action">
+          <select aria-label="quick action">
+            <option>Access admissions portal</option>
+            <option>Download admission ticket</option>
+            <option>Reschedule test (mock)</option>
+          </select>
+          <button class="round-btn">→</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOME VIEW (post-cancel) -->
+    <section id="home" class="fade" style="display:none">
+      <div class="card" style="border-left:4px solid #10b981;background:#ecfdf5">
+        <div style="font-weight:700">Cancellation successful</div>
+        <div class="small">Confirmation #: <span id="confId">CNF‑2025‑0000</span></div>
+      </div>
+
+      <!-- HERO (home) -->
+      <div class="hero" style="margin-left:-14px;margin-right:-14px;background:#2f5fe6;color:#fff;padding:26px 18px 32px;border-radius:0;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div style="width:22px;height:22px;border-radius:6px;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center">🎓</div>
+            <div class="small" style="color:#e6ecff;font-weight:700;letter-spacing:.2px">College Dashboard</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <div style="font-weight:700;color:#111;background:#ffffffcc;padding:4px 10px;border-radius:8px">Hi, <span class="hiName">Khantushig</span></div>
+          </div>
+        </div>
+        <div style="font-size:28px;font-weight:800;margin:6px 0">Hello <span class="heroName">Khantushig</span></div>
+        <div style="opacity:.95">Manage your test registrations and scores.</div>
+        <div style="margin-top:16px;display:flex;justify-content:center">
+          <button class="btn heroBtn" style="background:#ffcc00;color:#111;border:1px solid rgba(0,0,0,.15);padding:12px 18px;flex:0 0 auto">Register for the SAT</button>
+        </div>
+      </div>
+
+      <!-- Got a Code (home) -->
+      <div class="card" style="padding:18px 16px;border-radius:16px">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div style="font-weight:800;font-size:18px">Got a Code?</div>
+          <button id="collapseCode" class="btn ghost" style="padding:6px 10px;flex:0 0 auto">–</button>
+        </div>
+        <div id="codeBody" class="collapsible open" style="margin-top:10px">
+          <div class="muted">Enter your code here. Ask your counselor for more details about fee waivers.</div>
+          <div style="display:flex;gap:10px;margin-top:12px">
+            <input id="codeInput" type="text" placeholder="Enter code" style="flex:1;padding:12px;border-radius:12px;border:1px solid #e5e7eb">
+            <button id="codeGo" class="round-btn">→</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Upcoming tests (empty) -->
+      <div class="card" style="padding:18px 16px; border-radius:16px;">
+        <div style="font-size:22px;font-weight:800;margin-bottom:10px">My Upcoming Tests</div>
+        <hr style="border:none;border-top:1px solid var(--divider);margin:6px 0 14px">
+        <div class="card" style="background:#fff;border-radius:16px;padding:16px;box-shadow:0 6px 20px rgba(0,0,0,0.06)">
+          <div style="font-size:20px;font-weight:700;line-height:1.2">You Don’t Have Any Upcoming Tests.</div>
+          <hr style="border:none;border-top:1px solid #eef2f7;margin:12px 0">
+          <div class="small">Taking the SAT at school? Your test date will show when you get scores.</div>
+        </div>
+      </div>
+
+      <div class="section-block" aria-hidden="true"></div>
+
+      <!-- Scores (home) -->
+      <div class="card" style="padding:18px 16px; border-radius:16px;">
+        <div style="font-size:22px;font-weight:800;margin-bottom:6px">My Scores</div>
+        <div class="muted" style="margin-bottom:12px">To see where you've already sent your scores or to check the status of recently placed orders, visit the <a href="#" style="color:#0b63d6;text-decoration:underline">Score Sends application</a>.</div>
+        <div class="card" style="border-radius:16px;padding:14px;display:flex;gap:12px;align-items:flex-start">
+          <div style="flex:1">
+            <div style="font-weight:800;font-size:18px">SAT May 3, 2025 Administration</div>
+            <div class="muted" style="margin-top:6px;display:flex;gap:16px;flex-wrap:wrap">
+              <span>May 2, 2025</span>
+              <span>12th Grade</span>
+            </div>
+            <hr style="border:none;border-top:1px solid #eef2f7;margin:12px 0">
+            <div class="small">Latest total score: <strong>1200</strong> (EBRW 590, Math 610)</div>
+          </div>
+          <div style="width:8px;border-radius:8px;background:linear-gradient(180deg,#eaf3ff,#cfe3ff)"></div>
+        </div>
+      </div>
+
+      <div class="section-block" aria-hidden="true"></div>
+
+      <!-- Practice (home) -->
+      <div class="card" style="padding:18px 16px;border-radius:16px">
+        <div style="font-weight:800;font-size:20px;margin-bottom:8px">Practice for the SAT</div>
+        <div style="display:grid;gap:10px">
+          <button class="card" style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px">
+            <div style="display:flex;gap:12px;align-items:center">
+              <div style="width:36px;height:36px;border-radius:50%;background:#1e90ff33;display:flex;align-items:center;justify-content:center">📅</div>
+              <div>Take an SAT Practice Test in Bluebook</div>
+            </div>
+            <div>›</div>
+          </button>
+          <button class="card" style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px">
+            <div style="display:flex;gap:12px;align-items:center">
+              <div style="width:36px;height:36px;border-radius:50%;background:#1e90ff33;display:flex;align-items:center;justify-content:center">📘</div>
+              <div>Prepare for the SAT</div>
+            </div>
+            <div>›</div>
+          </button>
+          <button class="card" style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px">
+            <div style="display:flex;gap:12px;align-items:center">
+              <div style="width:36px;height:36px;border-radius:50%;background:#1e90ff33;display:flex;align-items:center;justify-content:center">🧩</div>
+              <div>Get Practice Materials</div>
+            </div>
+            <div>›</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Next steps (home) -->
+      <div class="card" style="padding:18px 16px;border-radius:16px">
+        <div style="font-weight:800;font-size:20px;margin-bottom:8px">Next Steps Towards College</div>
+        <div style="display:grid;gap:10px">
+          <button class="card" style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px">
+            <div style="display:flex;gap:12px;align-items:center">
+              <div style="width:36px;height:36px;border-radius:50%;background:#a8dadc66;display:flex;align-items:center;justify-content:center">👤</div>
+              <div>Finish your student profile</div>
+            </div>
+            <div>›</div>
+          </button>
+          <button class="card" style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px">
+            <div style="display:flex;gap:12px;align-items:center">
+              <div style="width:36px;height:36px;border-radius:50%;background:#a8dadc66;display:flex;align-items:center;justify-content:center">🎓</div>
+              <div>Earn scholarships by planning for college</div>
+            </div>
+            <div>›</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Reroll -->
+      <div class="card" style="display:flex;gap:10px;align-items:center;justify-content:space-between">
+        <div class="small">Want to run the demo again?</div>
+        <button class="btn" id="rerollBtn" type="button">Re‑Register (mock)</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer settings link -->
+  <div class="wrap footer-settings">
+    <a id="changeNameLink" href="#">Change display name</a>
+  </div>
+
+  <!-- Confirm cancel modal -->
+  <div class="overlay" id="confirmOverlay">
+    <div class="modal">
+      <h3>Are you sure you want to cancel?</h3>
+      <div class="small" style="margin-bottom:10px">This will release your seat and remove it from Upcoming Tests.</div>
+      <div style="display:flex;gap:10px;justify-content:flex-end">
+        <button class="btn ghost" id="keepBtn" type="button">Keep</button>
+        <button class="btn warn" id="confirmBtn" type="button">Yes, cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Processing overlay (3s countdown + spinner) -->
+  <div class="overlay" id="processingOverlay">
+    <div class="modal">
+      <div class="spinner"></div>
+      <h3>Processing cancellation…</h3>
+      <div class="small">Reloading in <span id="count">3</span>s</div>
+    </div>
+  </div>
+
+  <!-- FAB + Toast -->
+  <button id="fab" class="fab" title="Scroll">⇵</button>
+  <div class="toast" id="toast">Cancellation successful. Confirmation #: <span id="confIdToast">CNF‑2025‑0000</span></div>
+
+  <script>
+    (function(){
+      const $ = (sel, root=document) => root.querySelector(sel);
+      const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+      const vibrate = (p)=>{ try{ if(navigator.vibrate) navigator.vibrate(p); }catch(e){} };
+
+      const dashboard = $('#dashboard');
+      const home = $('#home');
+      const confirmOverlay = $('#confirmOverlay');
+      const processingOverlay = $('#processingOverlay');
+      const countEl = $('#count');
+      const toast = $('#toast');
+      const fab = $('#fab');
+
+      function showToast(html){ if(html) toast.innerHTML = html; toast.style.display='block'; setTimeout(()=> toast.style.display='none', 2200); }
+      function rand4(){ return Math.floor(1000+Math.random()*9000); }
+      function fadeSwap(hideEl, showEl){ if(!hideEl||!showEl) return; hideEl.classList.remove('show'); setTimeout(()=>{ hideEl.style.display='none'; showEl.style.display='block'; requestAnimationFrame(()=> showEl.classList.add('show')); }, 200); }
+      function goHome(){ fadeSwap(dashboard, home); window.scrollTo({top:0,behavior:'smooth'}); }
+      function goDashboard(){ fadeSwap(home, dashboard); window.scrollTo({top:0,behavior:'smooth'}); }
+
+      // Name helpers
+      function loadName(){ return localStorage.getItem('cd_name') || 'Khantushig'; }
+      function applyName(n){ $$('.heroName').forEach(el=> el.textContent=n); $$('.hiName').forEach(el=> el.textContent=n); }
+      applyName(loadName());
+
+      // Collapsibles
+      function wireCollapsible(chevSel, bodySel){ const chev=$(chevSel), body=$(bodySel); if(!chev||!body) return; chev.addEventListener('click', ()=>{ const open = body.classList.toggle('open'); chev.textContent = open ? '▾' : '▸'; }); }
+      wireCollapsible('#chevTests','#testsBody');
+      wireCollapsible('#chevScores','#scoresBody');
+
+      // Delegated clicks
+      document.addEventListener('click', (e)=>{
+        const t=e.target;
+        if(t && t.id==='changeNameLink'){ e.preventDefault(); const cur=loadName(); const next=prompt('Enter display name:',cur)||cur; localStorage.setItem('cd_name',next); applyName(next); return; }
+        if(t && t.id==='cancelBtn'){ vibrate(50); if(confirmOverlay) confirmOverlay.style.display='flex'; return; }
+        if(t && t.id==='keepBtn'){ vibrate([20,20]); if(confirmOverlay) confirmOverlay.style.display='none'; return; }
+        if(t && t.id==='confirmBtn'){
+          if(confirmOverlay) confirmOverlay.style.display='none';
+          if(processingOverlay) processingOverlay.style.display='flex';
+          vibrate([30,30,30]);
+          let n=3; if(countEl) countEl.textContent=n;
+          const iv=setInterval(()=>{ n--; if(countEl) countEl.textContent=n; vibrate(10); if(n<=0){ clearInterval(iv); if(processingOverlay) processingOverlay.style.display='none'; const conf='CNF‑2025‑'+rand4(); const banner=$('#home #confId'); if(banner) banner.textContent=conf; const toastId=$('#confIdToast'); if(toastId) toastId.textContent=conf; goHome(); showToast('Cancellation successful. Confirmation #: <strong>'+conf+'</strong>'); vibrate([40,60,40]); } },1000);
+          return;
+        }
+        if(t && t.id==='rerollBtn'){ goDashboard(); const status=$('#statusLabel'); if(status) status.textContent='Registered ✓'; const seat=$('#seatId'); if(seat) seat.textContent='Seat ID: SB‑'+rand4()+'‑'+rand4(); showToast('Seat re-registered (mock).'); vibrate(30); return; }
+        if(t && (t.id==='codeGoDash'||t.id==='codeGo')){ const input=t.id==='codeGoDash' ? $('#codeInputDash') : $('#codeInput'); alert('Code submitted: '+((input&&input.value)||'(empty)')+' (mock)'); return; }
+        if(t && (t.id==='collapseCodeDash'||t.id==='collapseCode')){ const body=t.id==='collapseCodeDash' ? $('#codeBodyDash') : $('#codeBody'); if(body){ const open=body.classList.toggle('open'); t.textContent=open?'–':'+'; } return; }
+      });
+
+      // Overlay outside click
+      if(confirmOverlay){ confirmOverlay.addEventListener('click', (e)=>{ if(e.target===confirmOverlay) confirmOverlay.style.display='none'; }); }
+
+      // FAB
+      if(fab){ let atTop=true; fab.addEventListener('click', ()=>{ if(atTop){ window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'});} else { window.scrollTo({top:0,behavior:'smooth'});} atTop=!atTop; }); window.addEventListener('scroll', ()=>{ atTop = window.scrollY < 50; }); }
+    })();
+  
+  // After success, render the post-cancel screen (desktop-like)
+  
+  function renderCancelled(){
+    function renderCancelled(){
+  const root = document.getElementById('appRoot');
+  if(!root) return;
+
+  root.innerHTML = `
+  <div style="padding:40px;text-align:center">
+    <h2>Registration Cancelled</h2>
+    <p>Your test has been successfully cancelled.</p>
+    <div style="margin-top:20px;font-weight:700">
+      Hi, <span class="hiName">Khantushig</span>
+    </div>
+  </div>
+  `;
+
+  // ✅ Apply saved name again after DOM replacement
+  try{
+    const saved = localStorage.getItem('cd_name') || 'Khantushig';
+    document.querySelectorAll('.heroName').forEach(el => el.textContent = saved);
+    document.querySelectorAll('.hiName').forEach(el => el.textContent = saved);
+  }catch(e){}
+
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+    const root = document.getElementById('appRoot');
+    if(!root) return;
+    root.innerHTML = `
+    <style>
+      .pc-wrap{max-width:1000px;margin:18px auto;padding:0 12px;display:grid;grid-template-columns:1fr;gap:18px}
+      @media(min-width:900px){ .pc-wrap{grid-template-columns:2fr 1fr;} }
+      .pc-h2{font-weight:800;font-size:26px;margin:12px 0}
+      .pc-card{background:#fff; border:1px solid #e8ecf4; border-radius:14px; padding:14px; box-shadow:0 10px 30px rgba(3,10,20,0.06);}
+      @media (prefers-color-scheme: dark){
+        .pc-card{background:#111827;border-color:#1f2937; box-shadow:0 14px 36px rgba(0,0,0,0.5);}
+      }
+      .pc-row{display:flex; gap:12px; align-items:flex-start}
+      .pc-date{min-width:72px;background:linear-gradient(180deg,#eaf3ff,#0b63d6);color:#0b63d6;text-align:center;border-radius:12px;padding:10px 6px;font-weight:800}
+      .pc-date .m{font-size:12px} .pc-date .d{font-size:18px}
+      .muted{color:#6b7280;font-size:13px}
+      @media (prefers-color-scheme: dark){
+        .muted{color:#a1aab8}
+      }
+      .status-cancel{color:#d97706;font-weight:800}
+      .pc-list .pc-card{display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+    </style>
+    <div class="pc-wrap">
+      <div>
+        <div class="pc-h2">My Upcoming Tests</div>
+        <div class="pc-card">
+          <div class="pc-row">
+            L</div></div>
+            <div style="flex:1">
+              <div style="font-weight:800;font-size:18px">SAT March 14, 2025 Administration</div>
+              <div class="muted" style="margin-top:6px">Test Date: Friday, March 14, 2025</div>
+              <hr style="border:none;height:1px;background:#e8ecf4;margin:12px 0"/>
+              <div><span class="muted">Status:</span> <span class="status-cancel">Cancelled</span> <span title="info">ⓘ</span></div>
+              <div style="margin-top:10px" class="muted">Registration Number:<br> 4104381611</div>
+              <div style="margin-top:10px" class="muted">Accommodations: No <span title="info">ⓘ</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="pc-h2">Practice for the SAT</div>
+        <div class="pc-list">
+          <div class="pc-card">
+            <div style="display:flex;gap:10px;align-items:center">
+              <div style="width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(11,99,214,.12)">📝</div>
+              <div>Take an SAT Practice Test in Bluebook</div>
+            </div><div>›</div>
+          </div>
+          <div class="pc-card" style="margin-top:10px">
+            <div style="display:flex;gap:10px;align-items:center">
+              <div style="width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(11,99,214,.12)">📘</div>
+              <div>Prepare for the SAT</div>
+            </div><div>›</div>
+          </div>
+          <div class="pc-card" style="margin-top:10px">
+            <div style="display:flex;gap:10px;align-items:center">
+              <div style="width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(11,99,214,.12)">📦</div>
+              <div>Get Practice Materials</div>
+            </div><div>›</div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+
+
+  // Boot: show cancelled view if hash or flag present
+  (function(){
+    const go = ()=>{
+      try{
+        if(location.hash === '#cancelled' || localStorage.getItem('cd_cancelled') === '1'){
+          renderCancelled();
+        }
+      }catch(e){/* ignore */}
+    };
+    window.addEventListener('hashchange', go);
+    document.addEventListener('DOMContentLoaded', go);
+    go();
+  })();
+
+</script>
+</div>
+
+<script>
+// iOS Files -> Safari guard
+document.addEventListener('DOMContentLoaded', function(){
+  try{ if(typeof renderHome === 'function'){ renderHome(); } }catch(e){}
+});
+</script>
+
+</body>
+</html>
